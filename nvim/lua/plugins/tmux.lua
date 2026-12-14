@@ -1,6 +1,7 @@
 return {
   {
     "aserowy/tmux.nvim",
+    cond = not vim.env.REX_BLOCK or vim.env.TMUX ~= nil,
     config = function()
       return require("tmux").setup({
         resize = {
@@ -11,6 +12,7 @@ return {
   },
   {
     "alexghergh/nvim-tmux-navigation",
+    cond = not vim.env.REX_BLOCK or vim.env.TMUX ~= nil,
     event = "VeryLazy",
     config = function()
       local nvim_tmux_nav = require("nvim-tmux-navigation")

@@ -152,3 +152,17 @@ eval "$(starship init zsh)"
 eval "$(zoxide init zsh)"
 eval "$(suv init zsh)"
 source <(carapace _carapace zsh)
+
+# Rex handles directional navigation. Keep cyclic navigation at the prompt.
+if [[ -n $REX_BLOCK && -z $TMUX ]] && (( $+commands[rex] )); then
+  rex_focus_pane() {
+    command rex focus "${WIDGET#rex-focus-}" --wrap -s "$REX_BLOCK"
+  }
+  () {
+    local key direction
+    for key direction in '^@' next $'\034' prev; do
+      zle -N "rex-focus-$direction" rex_focus_pane
+      bindkey "$key" "rex-focus-$direction"
+    done
+  }
+fi

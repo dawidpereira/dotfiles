@@ -203,6 +203,11 @@ alt-shift-ctrl-cmd-l = ['join-with right', 'mode main']
 if.app-id = 'com.googlecode.iterm2'
 run = "move-node-to-workspace T"
 
+# AeroSpace detects the main Rex window as a floating dialog.
+[[on-window-detected]]
+if.app-id = 'com.superlogical.rex'
+run = ['layout tiling', 'move-node-to-workspace T']
+
 [[on-window-detected]]
 if.app-id = 'company.thebrowser.Browser'
 run = "move-node-to-workspace B"

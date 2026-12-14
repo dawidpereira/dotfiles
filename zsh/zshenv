@@ -16,3 +16,8 @@ export LANG="en_US.UTF-8"
 export LC_ALL="en_US.UTF-8"
 
 typeset -U path
+
+# Use the bundled Rex CLI when there is no standalone installation.
+if ! command -v rex >/dev/null && [[ -x '/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex' ]]; then
+  path+=('/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS')
+fi
