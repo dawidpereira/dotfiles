@@ -30,11 +30,17 @@ The install script will:
    `~/.zshenv`)
 4. Create tmux symlinks (`~/.config/tmux/tmux.conf`,
    `~/.config/tmux/tmux.reset.conf`)
-5. Set up Claude Code configuration symlinks in `~/.claude/`
-6. Create the IdeaVim symlink (`~/.ideavimrc`)
-7. Install Python dependencies for Claude Code skills (requires `uv`)
+5. Link OmniWM settings and shortcuts, plus the Rex config and theme
+6. Set up Claude Code configuration symlinks in `~/.claude/`
+7. Create the IdeaVim symlink (`~/.ideavimrc`)
+8. Install Python dependencies for Claude Code skills (requires `uv`)
 
-Open a new terminal and you're done.
+Run `bash install.sh --links-only` to skip Homebrew and Python dependencies
+when GNU Stow is already installed. Use `stow -nv .` to preview the Stow step.
+The installer keeps correct links and moves conflicting manual destinations
+into unique sibling directories named `<name>.backup.XXXXXXXX`.
+
+Open a new terminal to apply shell changes.
 
 ## Structure
 
@@ -42,6 +48,7 @@ Open a new terminal and you're done.
 dotfiles/
 ├── Brewfile                 # Homebrew dependencies
 ├── install.sh               # Bootstrap script
+├── .stow-local-ignore       # Stow package allowlist
 ├── .stowrc                  # Stow config (target: ~/.config)
 │
 ├── aerospace/               # Aerospace WM config
@@ -49,6 +56,8 @@ dotfiles/
 ├── claude/                  # Claude Code settings, hooks, skills
 ├── ghostty/                 # Ghostty terminal config
 ├── nvim/                    # Neovim (LazyVim) config
+├── omniwm/                  # Window manager settings and shortcuts
+├── rex/                     # Terminal config and theme
 ├── scripts/                 # Custom scripts
 ├── starship/                # Starship prompt config
 ├── tmux/                    # tmux config (tmux.conf, tmux.reset.conf)
@@ -59,8 +68,17 @@ dotfiles/
 ```
 
 Stow deploys `aerospace`, `btop`, `ghostty`, `nvim`, `scripts`, and `starship`
-into `~/.config/`. Zsh, tmux, and Claude Code are symlinked manually by
-`install.sh` to avoid stow's tree-folding behavior.
+into `~/.config/`. Update `.stow-local-ignore` when adding a Stow package.
+The installer links selected files and directories for the remaining apps.
+Keep private `claude/claude.json` local. The installer skips it when absent.
+
+OmniWM uses `init.luau` and `settings.luau`. During migration from a directory
+symlink, the installer moves the bundled shell and type definitions into
+`~/.config/omniwm/`. Keep generated resources there. AeroSpace remains available
+as an alternative. Run only one tiling window manager at a time.
+
+See [Rex setup](rex/README.md) for shortcuts and first-run settings.
+Homebrew skips Rex when a standalone copy exists in `/Applications`.
 
 ## Tools
 
@@ -118,7 +136,9 @@ into `~/.config/`. Zsh, tmux, and Claude Code are symlinked manually by
 
 | App                               | Purpose                          |
 | --------------------------------- | -------------------------------- |
-| **Aerospace**                     | Tiling window manager            |
+| **OmniWM**                        | Tiling window manager            |
+| **Rex**                           | Terminal multiplexer             |
+| **AeroSpace**                     | Tiling window manager            |
 | **Ghostty**                       | Terminal emulator                |
 | **SF Mono Nerd Font Ligaturized** | Patched monospace font           |
 | **Obsidian**                      | Markdown knowledge base          |

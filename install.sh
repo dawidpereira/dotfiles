@@ -7,20 +7,52 @@ DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$DOTFILES"
 
 # ── Helper ────────────────────────────────────────────────────────────
+case "${1:-}" in
+  "") links_only=false ;;
+  --links-only) links_only=true ;;
+  *) echo "Usage: bash install.sh [--links-only]" >&2; exit 2 ;;
+esac
+
+backup() {
+  local dst="$1" dir
+  dir=$(mktemp -d "$dst.backup.XXXXXXXX")
+  mv "$dst" "$dir/"
+  echo "  Backed up $dst in $dir"
+}
+
 link() {
   local src="$1" dst="$2"
-  if [ -e "$dst" ] && [ ! -L "$dst" ]; then
-    mv "$dst" "${dst}.backup"
-    echo "  Backed up $dst"
-  elif [ -L "$dst" ]; then
-    rm "$dst"
+  if [[ ! -e "$src" ]]; then
+    echo "Missing source: $src" >&2
+    return 1
+  fi
+  if [[ -L "$dst" && "$dst" -ef "$src" ]]; then
+    return 0
+  fi
+  if [[ -e "$dst" || -L "$dst" ]]; then
+    backup "$dst"
   fi
   ln -s "$src" "$dst"
   echo "  $dst -> $src"
 }
 
+# Split legacy whole-directory links before installing individual files.
+config_dir() {
+  local dst="$HOME/.config/$1" src="$DOTFILES/$1"
+  if [[ -L "$dst" ]]; then
+    if [[ ! "$dst" -ef "$src" ]]; then
+      echo "Unexpected config symlink: $dst" >&2
+      return 1
+    fi
+    backup "$dst"
+  fi
+  mkdir -p "$dst"
+}
+
 # ── Brew bundle ───────────────────────────────────────────────────────
-if command -v brew &> /dev/null; then
+if "$links_only"; then
+  echo "Skipping dependencies."
+elif command -v brew &> /dev/null; then
   echo "Installing dependencies from Brewfile..."
   brew bundle --file="$DOTFILES/Brewfile"
   echo "Done."
@@ -31,8 +63,27 @@ fi
 # ── Stow (aerospace, btop, ghostty, nvim, scripts, starship) ─────────
 echo ""
 echo "Running stow..."
+mkdir -p ~/.config/btop ~/.config/nvim
 stow .
 echo "Done."
+
+legacy_omniwm=false
+if [[ -L ~/.config/omniwm && ~/.config/omniwm -ef "$DOTFILES/omniwm" ]]; then
+  legacy_omniwm=true
+fi
+config_dir omniwm
+link "$DOTFILES/omniwm/init.luau" ~/.config/omniwm/init.luau
+link "$DOTFILES/omniwm/settings.luau" ~/.config/omniwm/settings.luau
+# Preserve the shell and type definitions from older directory installs.
+for item in shell omniwm-config.d.luau; do
+  if "$legacy_omniwm" && [[ -e "omniwm/$item" && ! -e ~/.config/omniwm/"$item" && ! -L ~/.config/omniwm/"$item" ]]; then
+    mv "omniwm/$item" ~/.config/omniwm/
+  fi
+done
+
+config_dir rex
+link "$DOTFILES/rex/init.lua" ~/.config/rex/init.lua
+link "$DOTFILES/rex/Catppuccin Mocha" ~/.config/rex/"Catppuccin Mocha"
 
 # ── Zsh ───────────────────────────────────────────────────────────────
 echo ""
@@ -68,7 +119,9 @@ fi
 link "$SOURCE_CLAUDE/settings.json"          "$TARGET_CLAUDE/settings.json"
 link "$SOURCE_CLAUDE/CLAUDE.md"              "$TARGET_CLAUDE/CLAUDE.md"
 link "$SOURCE_CLAUDE/statusline-command.sh"  "$TARGET_CLAUDE/statusline-command.sh"
-link "$SOURCE_CLAUDE/claude.json"            "$HOME/.claude.json"
+if [[ -f "$SOURCE_CLAUDE/claude.json" ]]; then
+  link "$SOURCE_CLAUDE/claude.json" "$HOME/.claude.json"
+fi
 
 # Directories
 link "$SOURCE_CLAUDE/commands" "$TARGET_CLAUDE/commands"
@@ -77,7 +130,7 @@ link "$SOURCE_CLAUDE/skills"   "$TARGET_CLAUDE/skills"
 
 # Install excalidraw skill dependencies
 REFERENCES_DIR="$SOURCE_CLAUDE/skills/excalidraw-diagram/references"
-if [ -f "$REFERENCES_DIR/pyproject.toml" ] && command -v uv &> /dev/null; then
+if ! "$links_only" && [ -f "$REFERENCES_DIR/pyproject.toml" ] && command -v uv &> /dev/null; then
   echo "  Installing excalidraw skill dependencies..."
   (cd "$REFERENCES_DIR" && uv sync)
   (cd "$REFERENCES_DIR" && uv run playwright install chromium)

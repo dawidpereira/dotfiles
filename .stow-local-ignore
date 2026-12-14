@@ -1,0 +1,4 @@
+# Only deploy these top-level packages. Match paths relative to the target.
+^/(?!aerospace$|btop$|ghostty$|nvim$|scripts$|starship$)[^/]+$
+\.DS_Store
+\.git

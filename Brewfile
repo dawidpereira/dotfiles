@@ -50,6 +50,9 @@ brew "tpm"
 
 # Casks
 cask "aerospace"
+cask "omniwm"
+# Keep an existing standalone Rex installation.
+cask "rex-app" unless File.directory?("/Applications/Rex.app") && !File.directory?("#{HOMEBREW_PREFIX}/Caskroom/rex-app")
 cask "ghostty"
 cask "font-sf-mono-nerd-font-ligaturized"
 cask "obsidian"
